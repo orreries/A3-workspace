@@ -1,0 +1,64 @@
+<h1>{{book.title}}</h1>
+{{#if authors}}
+<p>
+  Written by {{#each authors}}{{this.firstName}} {{this.lastName}}{{#unless @last}}, {{/unless}}{{/each}}
+</p>
+{{/if}}
+<p>
+  Originally published in {{book.publishingYear}}
+</p>
+{{#if genre}}
+<p>
+  genre: {{genre.genre}}
+</p>
+{{/if}}
+{{#if currentUser}}
+<div>
+  <form action="/books_users/upsert" role="form" method="post">
+    <input type="hidden" name="_csrf" value="{{_csrfToken}}">
+    <input type="hidden" name="bookId" value="{{bookId}}">
+    <input type="hidden" name="userEmail" value="{{currentUser.email}}">
+    <label for="status">Status</label>
+    <select name="status" id="status">
+      {{#unless (and bookUser bookUser.status)}}
+        <option disabled selected value>-- select status --</option>
+      {{/unless}}
+      {{#each statuses}}
+        <option value="{{this}}" {{#if (and @root.bookUser (eq @root.bookUser.status this))}}selected{{/if}}>{{this}}</option>
+      {{/each}}
+    </select>
+    <button type="submit">Submit</button>
+  </form>
+</div>
+{{/if}}
+<h2>Comments</h2>
+{{!-- following from the structure above for the current user reading status
+only currently logged in users should be able to write comments --}}
+{{#if currentUser}}
+<div>
+  <form action="/comments/upsert" role="form" method="post">
+    <input type="hidden" name="_csrf" value="{{_csrfToken}}">
+    <input type="hidden" name="bookId" value="{{bookId}}">
+    <input type="hidden" name="userEmail" value="{{currentUser.email}}">
+    <div>
+      <input type="text" id = "text" name="text" value="{{comment.text}}">
+    </div>
+    <br>
+    <button type="submit">New comment</button>
+  </form>
+</div>
+{{/if}}
+{{#each comments}}
+  {{!using this.text/userEmail the same way this.firstName was used above in authors }}
+  <p>{{this.text}}</p>
+  <p>By {{this.userEmail}}</p>
+{{! following the structure of line 27 to first check if a user is logged in 
+if so, check if the logged in email matches the comment email }}
+  {{#if (and @root.currentUser (eq @root.currentUser.email this.userEmail))}} 
+    {{! at first i used index as the id but i think that uses the filtered per book array (AllForBook ?) 
+    instead of the full comment array }}
+    <a href="/comments/edit?id={{this.id}}">edit</a> {{!-- so im using this.id to reference the actual genre id --}}
+  {{/if}}
+{{/each}}
+
+
